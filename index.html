@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HelloBacSi — Team Briefing Explorer</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232733;
+    --border: #2e3345;
+    --text: #e1e4ed;
+    --text-dim: #8b90a0;
+    --brand: #1A6DD4;
+    --brand-dim: #1A6DD430;
+    --teal: #0D9488;
+    --teal-dim: #0D948830;
+    --amber: #F59E0B;
+    --amber-dim: #F59E0B30;
+    --pink: #ec4899;
+    --pink-dim: #ec489930;
+    --green: #10b981;
+    --green-dim: #10b98130;
+    --purple: #8b5cf6;
+    --purple-dim: #8b5cf630;
+    --red: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    grid-column: 1 / -1;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .header .subtitle {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .header .badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  .badge-live { background: var(--green-dim); color: var(--green); }
+  .badge-proto { background: var(--amber-dim); color: var(--amber); }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px;
+  }
+
+  .section-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    margin-top: 20px;
+  }
+
+  .section-title:first-child { margin-top: 0; }
+
+  /* View presets */
+  .preset-btn {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    margin-bottom: 4px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .preset-btn:hover { background: var(--surface2); }
+  .preset-btn.active { background: var(--brand-dim); border-color: var(--brand); color: var(--brand); font-weight: 600; }
+
+  .preset-btn .preset-desc {
+    display: block;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    font-weight: 400;
+  }
+
+  /* Layer toggles */
+  .layer-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .layer-toggle input { display: none; }
+
+  .layer-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .layer-toggle .check {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+
+  .layer-toggle input:checked + .check {
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+
+  .layer-toggle input:checked + .check::after {
+    content: '✓';
+    font-size: 10px;
+    color: white;
+  }
+
+  /* Comments */
+  .comment-list { margin-top: 8px; }
+
+  .comment-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    position: relative;
+  }
+
+  .comment-item .target {
+    font-weight: 600;
+    color: var(--brand);
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  .comment-item .text { color: var(--text-dim); line-height: 1.4; }
+
+  .comment-item .delete-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .comment-item:hover .delete-btn { opacity: 1; }
+
+  .comment-count {
+    display: inline-block;
+    background: var(--brand);
+    color: white;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    margin-left: 6px;
+  }
+
+  /* Canvas */
+  .canvas-area {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .canvas-area svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .zoom-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 4px;
+  }
+
+  .zoom-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .zoom-btn:hover { background: var(--surface2); }
+
+  /* View info overlay */
+  .view-info {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    max-width: 360px;
+  }
+
+  .view-info h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .view-info p {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* Legend */
+  .legend {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .legend-line {
+    width: 24px;
+    height: 2px;
+  }
+
+  /* Prompt output */
+  .prompt-area {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 12px 24px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    max-height: 200px;
+  }
+
+  .prompt-text {
+    flex: 1;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-dim);
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-y: auto;
+    max-height: 170px;
+    white-space: pre-wrap;
+  }
+
+  .copy-btn {
+    padding: 8px 16px;
+    background: var(--brand);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { filter: brightness(1.15); }
+  .copy-btn.copied { background: var(--green); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 420px;
+    max-width: 90vw;
+  }
+
+  .modal h3 { font-size: 16px; margin-bottom: 4px; }
+  .modal .modal-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 16px; }
+
+  .modal textarea {
+    width: 100%;
+    height: 80px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px;
+    font-size: 13px;
+    resize: vertical;
+    font-family: inherit;
+  }
+
+  .modal textarea:focus { outline: none; border-color: var(--brand); }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .modal-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+  }
+
+  .modal-btn.primary { background: var(--brand); border-color: var(--brand); color: white; }
+
+  /* SVG nodes */
+  .node-group { cursor: pointer; }
+  .node-group:hover .node-rect { filter: brightness(1.3); }
+  .node-rect { transition: filter 0.15s; }
+  .node-commented { stroke: var(--amber); stroke-width: 2; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 20px;
+    margin-left: auto;
+  }
+
+  .stat-item {
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--brand);
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <h1>HelloBacSi — Doctor Search & Booking Platform</h1>
+      <div class="subtitle">Interactive architecture briefing for Dev + Data team handoff</div>
+    </div>
+    <span class="badge badge-live">PROTOTYPE LIVE</span>
+    <div class="stats-bar">
+      <div class="stat-item"><div class="stat-value">3,871</div><div class="stat-label">Doctors</div></div>
+      <div class="stat-item"><div class="stat-value">9</div><div class="stat-label">Partners</div></div>
+      <div class="stat-item"><div class="stat-value">609</div><div class="stat-label">Linked</div></div>
+      <div class="stat-item"><div class="stat-value">69</div><div class="stat-label">Test Files</div></div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="section-title">Views</div>
+    <button class="preset-btn active" data-view="architecture" onclick="setView('architecture')">
+      System Architecture
+      <span class="preset-desc">Full system: frontend → API → DB → search</span>
+    </button>
+    <button class="preset-btn" data-view="booking-flow" onclick="setView('booking-flow')">
+      Booking Flow
+      <span class="preset-desc">Patient self-service + CS staff booking paths</span>
+    </button>
+    <button class="preset-btn" data-view="data-pipeline" onclick="setView('data-pipeline')">
+      Data Pipeline
+      <span class="preset-desc">Scraping → DB → MeiliSearch sync</span>
+    </button>
+    <button class="preset-btn" data-view="deployment" onclick="setView('deployment')">
+      Deploy & CI/CD
+      <span class="preset-desc">Git → GitHub Actions → Vercel</span>
+    </button>
+    <button class="preset-btn" data-view="todo" onclick="setView('todo')">
+      Remaining Work
+      <span class="preset-desc">What Dev + Data teams need to do</span>
+    </button>
+
+    <div class="section-title">Layers</div>
+    <div id="layer-toggles"></div>
+
+    <div class="section-title">
+      Notes
+      <span class="comment-count" id="comment-count" style="display:none">0</span>
+    </div>
+    <div class="comment-list" id="comment-list">
+      <div style="font-size:12px;color:var(--text-dim)">Click any node to add a note for the briefing.</div>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <div class="canvas-area" id="canvas-area">
+    <svg id="diagram" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="view-info" id="view-info"></div>
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoom(1.2)">+</button>
+      <button class="zoom-btn" onclick="zoom(1/1.2)">−</button>
+      <button class="zoom-btn" onclick="resetZoom()" style="font-size:12px">⌂</button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <!-- Prompt output -->
+  <div class="prompt-area">
+    <div class="prompt-text" id="prompt-output"></div>
+    <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">Copy Briefing</button>
+  </div>
+</div>
+
+<!-- Comment modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <div class="modal-sub" id="modal-sub"></div>
+    <textarea id="modal-textarea" placeholder="Add a note for the team briefing..."></textarea>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn primary" onclick="saveComment()">Add Note</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  view: 'architecture',
+  layers: {},
+  comments: [],
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+};
+
+let currentModalNode = null;
+
+// ============================================================
+// VIEW DEFINITIONS
+// ============================================================
+const views = {
+  architecture: {
+    title: 'System Architecture',
+    desc: 'Full-stack overview: Next.js frontend → API routes → PostgreSQL + MeiliSearch. Mobile-first Vietnamese healthcare platform.',
+    layers: {
+      frontend: { label: 'Frontend (Next.js Pages)', color: '#3b82f6', active: true },
+      api: { label: 'API Routes', color: '#f59e0b', active: true },
+      services: { label: 'Business Logic', color: '#10b981', active: true },
+      data: { label: 'Data Layer', color: '#ec4899', active: true },
+      external: { label: 'External Services', color: '#8b5cf6', active: true },
+    },
+    nodes: [
+      // Frontend
+      { id: 'search-home', label: 'Search Home', subtitle: 'src/app/page.tsx', x: 60, y: 40, w: 150, h: 50, layer: 'frontend', desc: 'Doctor grid + specialty filters + search bar. MeiliSearch-powered.' },
+      { id: 'doctor-profile', label: 'Doctor Profile', subtitle: 'src/app/bac-si/[id]/', x: 240, y: 40, w: 150, h: 50, layer: 'frontend', desc: 'Tabbed layout (info/reviews), sticky booking CTA, JSON-LD SEO.' },
+      { id: 'booking-portal', label: 'Patient Portal', subtitle: 'src/app/dat-lich/', x: 420, y: 40, w: 150, h: 50, layer: 'frontend', desc: 'Phone login → session → all bookings (upcoming/past tabs).' },
+      { id: 'consult-flow', label: 'CS Consultation', subtitle: 'src/app/consult/', x: 600, y: 40, w: 150, h: 50, layer: 'frontend', desc: 'Staff-facing: specialty select → AI triage → partner booking.' },
+      { id: 'admin-panel', label: 'Admin Panel', subtitle: 'src/app/admin/', x: 780, y: 40, w: 150, h: 50, layer: 'frontend', desc: '10 pages: dashboard, bookings, partners, doctors, staff, audit.' },
+      { id: 'partner-dash', label: 'Partner Dashboard', subtitle: 'src/app/partner/', x: 960, y: 40, w: 150, h: 50, layer: 'frontend', desc: 'Partner login → view bookings → reveal PII (OTP) → commissions.' },
+
+      // API
+      { id: 'api-search', label: '/api/search', subtitle: 'Proxy MeiliSearch', x: 60, y: 150, w: 140, h: 45, layer: 'api', desc: 'GET: proxies MeiliSearch with facets. Weighted shuffle ranking on page 1.' },
+      { id: 'api-doctors', label: '/api/doctors/[id]', subtitle: 'Doctor endpoints', x: 230, y: 150, w: 150, h: 45, layer: 'api', desc: 'GET doctor, schedule, packages. PostgreSQL lookup.' },
+      { id: 'api-booking', label: '/api/unified-booking', subtitle: 'Booking endpoint', x: 410, y: 150, w: 160, h: 45, layer: 'api', desc: 'POST: handles both self-service + CS bookings. Core handler.' },
+      { id: 'api-analyze', label: '/api/analyze', subtitle: 'AI consultation', x: 600, y: 150, w: 140, h: 45, layer: 'api', desc: 'POST: OpenAI GPT-4o analysis with budget caps.' },
+      { id: 'api-patient', label: '/api/patient/*', subtitle: 'Patient session', x: 770, y: 150, w: 140, h: 45, layer: 'api', desc: '6 routes: session, logout, bookings list/detail/cancel.' },
+      { id: 'api-admin', label: '/api/admin/*', subtitle: '17 admin routes', x: 940, y: 150, w: 140, h: 45, layer: 'api', desc: 'Stats, CRUD for bookings/partners/doctors/staff, audit, sync.' },
+
+      // Business logic
+      { id: 'booking-handler', label: 'Booking Handler', subtitle: 'src/lib/booking-handler.ts', x: 120, y: 270, w: 160, h: 45, layer: 'services', desc: 'Core: validate → encrypt PII → consent → booking# → DB → email.' },
+      { id: 'doctor-lib', label: 'Doctor Data Layer', subtitle: 'src/lib/doctor.ts', x: 320, y: 270, w: 160, h: 45, layer: 'services', desc: 'CRUD + auto-sync to MeiliSearch on write. getDoctorById().' },
+      { id: 'crypto-lib', label: 'PII Encryption', subtitle: 'src/lib/crypto.ts', x: 520, y: 270, w: 140, h: 45, layer: 'services', desc: 'AES-256-GCM. Per-phone-hash encryption keys.' },
+      { id: 'auth-modules', label: 'Auth (4 modules)', subtitle: 'src/lib/*-auth.ts', x: 700, y: 270, w: 150, h: 45, layer: 'services', desc: 'Admin (bearer), Staff (scrypt+session), Patient (HMAC), Partner (7d session).' },
+      { id: 'ranking', label: 'Doctor Ranking', subtitle: 'src/lib/doctor-popularity.ts', x: 890, y: 270, w: 160, h: 45, layer: 'services', desc: 'Weighted shuffle: partner(40)+popularity(40)+schedule(10)+jitter(10).' },
+
+      // Data
+      { id: 'prisma-db', label: 'PostgreSQL (Neon)', subtitle: 'prisma/schema.prisma', x: 200, y: 390, w: 170, h: 50, layer: 'data', desc: '15 models. 3,871 doctors. Neon serverless adapter. Primary store.' },
+      { id: 'meilisearch', label: 'MeiliSearch Cloud', subtitle: 'SGP region', x: 450, y: 390, w: 170, h: 50, layer: 'data', desc: '3,871 docs. Faceted search: specialty, province, has_schedule.' },
+      { id: 'popularity-data', label: 'Static Data Files', subtitle: 'src/data/*.json', x: 700, y: 390, w: 170, h: 50, layer: 'data', desc: 'popularity.json, specialties.json, form-config.json, partners.json.' },
+
+      // External
+      { id: 'openai', label: 'OpenAI GPT-4o', subtitle: 'AI consultation', x: 120, y: 500, w: 150, h: 45, layer: 'external', desc: 'Consultation analysis. Budget capped (soft 80%, hard 95%).' },
+      { id: 'gmail', label: 'Gmail (Nodemailer)', subtitle: 'Booking emails', x: 320, y: 500, w: 150, h: 45, layer: 'external', desc: 'Sends booking confirmation emails to partner clinics.' },
+      { id: 'vercel', label: 'Vercel', subtitle: 'Production hosting', x: 520, y: 500, w: 150, h: 45, layer: 'external', desc: 'Git Integration auto-deploy. Free tier (5K file limit).' },
+      { id: 'github', label: 'GitHub Actions', subtitle: 'CI pipeline', x: 720, y: 500, w: 150, h: 45, layer: 'external', desc: 'tsc + lint + test on push. Vercel deploys separately.' },
+    ],
+    connections: [
+      { from: 'search-home', to: 'api-search', type: 'data', label: 'SWR' },
+      { from: 'doctor-profile', to: 'api-doctors', type: 'data', label: 'SSR' },
+      { from: 'doctor-profile', to: 'api-booking', type: 'data', label: 'Book' },
+      { from: 'booking-portal', to: 'api-patient', type: 'data', label: 'Session' },
+      { from: 'consult-flow', to: 'api-analyze', type: 'data', label: 'POST' },
+      { from: 'consult-flow', to: 'api-booking', type: 'data', label: 'CS Book' },
+      { from: 'admin-panel', to: 'api-admin', type: 'data', label: 'Bearer' },
+      { from: 'partner-dash', to: 'api-patient', type: 'data' },
+      { from: 'api-search', to: 'meilisearch', type: 'data', label: 'Search' },
+      { from: 'api-doctors', to: 'prisma-db', type: 'data', label: 'Prisma' },
+      { from: 'api-booking', to: 'booking-handler', type: 'call', label: 'Core logic' },
+      { from: 'booking-handler', to: 'prisma-db', type: 'data', label: 'Write' },
+      { from: 'booking-handler', to: 'crypto-lib', type: 'call', label: 'Encrypt PII' },
+      { from: 'booking-handler', to: 'gmail', type: 'event', label: 'Async email' },
+      { from: 'doctor-lib', to: 'prisma-db', type: 'data', label: 'CRUD' },
+      { from: 'doctor-lib', to: 'meilisearch', type: 'event', label: 'Auto-sync' },
+      { from: 'api-analyze', to: 'openai', type: 'call', label: 'GPT-4o' },
+      { from: 'api-search', to: 'ranking', type: 'call', label: 'Shuffle' },
+      { from: 'ranking', to: 'popularity-data', type: 'data' },
+    ],
+    connTypes: {
+      data: { label: 'Data Flow', color: '#3b82f6', dash: '' },
+      call: { label: 'Function Call', color: '#10b981', dash: '6,3' },
+      event: { label: 'Async Event', color: '#f59e0b', dash: '4,4' },
+    }
+  },
+
+  'booking-flow': {
+    title: 'Booking Flow',
+    desc: 'Two channels converge in handleUnifiedBooking(): self-service (patient clicks → book) and CS (staff AI triage → partner booking). Both encrypt PII, record consent, email partner.',
+    layers: {
+      patient: { label: 'Patient Path', color: '#3b82f6', active: true },
+      staff: { label: 'CS Staff Path', color: '#f59e0b', active: true },
+      core: { label: 'Core Booking', color: '#10b981', active: true },
+      output: { label: 'Outputs', color: '#ec4899', active: true },
+    },
+    nodes: [
+      // Patient path
+      { id: 'p-search', label: '1. Search Doctors', subtitle: 'Specialty filters + text search', x: 60, y: 40, w: 160, h: 45, layer: 'patient', desc: 'MeiliSearch with weighted shuffle ranking. 3,871 doctors.' },
+      { id: 'p-profile', label: '2. Doctor Profile', subtitle: 'Schedule + reviews + bio', x: 260, y: 40, w: 160, h: 45, layer: 'patient', desc: 'Tabbed layout. Only ~5% have active schedules for booking.' },
+      { id: 'p-slot', label: '3. Pick Slot', subtitle: 'SchedulePicker component', x: 460, y: 40, w: 160, h: 45, layer: 'patient', desc: 'Date pills + time slots from schedule_json. Vietnamese day convention.' },
+      { id: 'p-sheet', label: '4. Booking Sheet', subtitle: 'Name + Phone + Consent', x: 660, y: 40, w: 160, h: 45, layer: 'patient', desc: 'Bottom sheet (mobile) / modal (desktop). 2 required fields.' },
+      { id: 'p-confirm', label: '5. Confirmation', subtitle: 'Instructions + Portal link', x: 860, y: 40, w: 160, h: 45, layer: 'patient', desc: 'StatusTimeline + BookingInstructions. Auto-creates patient session.' },
+
+      // Staff path
+      { id: 's-login', label: '1. Staff Login', subtitle: 'Cookie session (24h)', x: 60, y: 150, w: 150, h: 45, layer: 'staff', desc: 'scrypt password hash. Session cookie authentication.' },
+      { id: 's-specialty', label: '2. Select Specialty', subtitle: '12 specialty cards', x: 250, y: 150, w: 160, h: 45, layer: 'staff', desc: 'Cards for each medical specialty. Routes to consultation form.' },
+      { id: 's-form', label: '3. Patient Form', subtitle: 'Dynamic fields from config', x: 450, y: 150, w: 160, h: 45, layer: 'staff', desc: 'Fields from form-config.json. Specialty-specific questions.' },
+      { id: 's-ai', label: '4. AI Analysis', subtitle: 'GPT-4o triage', x: 650, y: 150, w: 150, h: 45, layer: 'staff', desc: 'Triage level, red flags, recommended specialties, CS script.' },
+      { id: 's-partner', label: '5. Partner Search', subtitle: 'Select clinic + branch', x: 840, y: 150, w: 160, h: 45, layer: 'staff', desc: 'Autocomplete partner search. Branch selection dropdown.' },
+
+      // Core
+      { id: 'unified-handler', label: 'handleUnifiedBooking()', subtitle: 'src/lib/booking-handler.ts', x: 300, y: 290, w: 220, h: 55, layer: 'core', desc: 'Validates input → encrypts PII (AES-256-GCM) → records consent → generates booking# → creates DB record → audit log → emails partner.' },
+      { id: 'consent-flow', label: 'Consent Flow', subtitle: 'QR code → patient accepts', x: 580, y: 290, w: 160, h: 55, layer: 'core', desc: 'CS path: QR code with OTP → patient scans → accepts consent. Self-service: inline checkbox.' },
+      { id: 'rate-limit', label: 'Rate Limiter', subtitle: '5/hr self, 20/hr CS', x: 800, y: 290, w: 150, h: 55, layer: 'core', desc: 'Per-IP sliding window. Prevents booking spam.' },
+
+      // Output
+      { id: 'out-db', label: 'Booking Record', subtitle: 'PostgreSQL + audit log', x: 160, y: 420, w: 170, h: 45, layer: 'output', desc: 'Booking table with encrypted PII. Full audit trail.' },
+      { id: 'out-email', label: 'Partner Email', subtitle: 'Gmail/Nodemailer', x: 400, y: 420, w: 150, h: 45, layer: 'output', desc: 'Async email to partner clinic with booking details.' },
+      { id: 'out-session', label: 'Patient Session', subtitle: '24h cookie', x: 620, y: 420, w: 150, h: 45, layer: 'output', desc: 'Auto-created on booking. Enables /dat-lich portal access.' },
+      { id: 'out-sheets', label: 'Google Sheets', subtitle: 'Backup sync', x: 840, y: 420, w: 150, h: 45, layer: 'output', desc: 'Optional sync to Google Sheets for partner visibility.' },
+    ],
+    connections: [
+      { from: 'p-search', to: 'p-profile', type: 'flow' },
+      { from: 'p-profile', to: 'p-slot', type: 'flow' },
+      { from: 'p-slot', to: 'p-sheet', type: 'flow' },
+      { from: 'p-sheet', to: 'unified-handler', type: 'call', label: 'POST /api/unified-booking' },
+      { from: 'p-sheet', to: 'p-confirm', type: 'flow' },
+      { from: 's-login', to: 's-specialty', type: 'flow' },
+      { from: 's-specialty', to: 's-form', type: 'flow' },
+      { from: 's-form', to: 's-ai', type: 'call', label: 'POST /api/analyze' },
+      { from: 's-ai', to: 's-partner', type: 'flow' },
+      { from: 's-partner', to: 'consent-flow', type: 'flow', label: 'QR consent' },
+      { from: 's-partner', to: 'unified-handler', type: 'call', label: 'POST /api/booking' },
+      { from: 'unified-handler', to: 'rate-limit', type: 'call' },
+      { from: 'unified-handler', to: 'out-db', type: 'data', label: 'Write' },
+      { from: 'unified-handler', to: 'out-email', type: 'event', label: 'Async' },
+      { from: 'unified-handler', to: 'out-session', type: 'event' },
+      { from: 'unified-handler', to: 'out-sheets', type: 'event', label: 'Async' },
+    ],
+    connTypes: {
+      flow: { label: 'User Flow', color: '#3b82f6', dash: '' },
+      call: { label: 'API Call', color: '#10b981', dash: '6,3' },
+      data: { label: 'Data Write', color: '#ec4899', dash: '' },
+      event: { label: 'Async', color: '#f59e0b', dash: '4,4' },
+    }
+  },
+
+  'data-pipeline': {
+    title: 'Data Pipeline',
+    desc: 'Multi-source doctor data: scraped from 4 Vietnamese healthcare sites → deduped → imported to PostgreSQL → synced to MeiliSearch Cloud for search. AI extraction adds structured info.',
+    layers: {
+      sources: { label: 'Data Sources', color: '#3b82f6', active: true },
+      processing: { label: 'Processing', color: '#10b981', active: true },
+      storage: { label: 'Storage', color: '#ec4899', active: true },
+      enrichment: { label: 'AI Enrichment', color: '#8b5cf6', active: true },
+    },
+    nodes: [
+      // Sources
+      { id: 'src-bc', label: 'BookingCare', subtitle: '2,628 doctors', x: 60, y: 40, w: 150, h: 50, layer: 'sources', desc: 'Original source. Has schedule data (bookingcare_v1 format).' },
+      { id: 'src-docosan', label: 'Docosan', subtitle: '943 doctors', x: 250, y: 40, w: 150, h: 50, layer: 'sources', desc: 'Playwright scraper. Rich profiles but no schedule.' },
+      { id: 'src-hbs', label: 'HelloBacSi.com', subtitle: '250 doctors', x: 440, y: 40, w: 150, h: 50, layer: 'sources', desc: 'Plain HTTP + JSON-LD parsing. No Playwright needed.' },
+      { id: 'src-vietmec', label: 'Vietmec', subtitle: '12 doctors', x: 630, y: 40, w: 150, h: 50, layer: 'sources', desc: 'Small source. Traditional medicine doctors.' },
+      { id: 'src-manual', label: 'Partner Enrichment', subtitle: '609 linked doctors', x: 820, y: 40, w: 170, h: 50, layer: 'sources', desc: 'Manual cross-reference: partner websites → DB updates. 9 partners.' },
+
+      // Processing
+      { id: 'scraper', label: 'Scrapers', subtitle: 'scripts/scrape-*.mjs', x: 120, y: 170, w: 160, h: 50, layer: 'processing', desc: 'Per-source scripts. Playwright (docosan, vietmec) or fetch (hellobacsi).' },
+      { id: 'dedup', label: 'Deduplication', subtitle: 'scripts/scrape-dedup.mjs', x: 340, y: 170, w: 170, h: 50, layer: 'processing', desc: 'Normalized name + specialty/clinic matching. Priority-based merge.' },
+      { id: 'import', label: 'DB Import', subtitle: 'scripts/import-scraped-to-db.mjs', x: 570, y: 170, w: 170, h: 50, layer: 'processing', desc: 'Validates (needs id+name+specialty). Generates bs#### IDs.' },
+      { id: 'validate', label: 'Validation', subtitle: 'scripts/validate-doctors.mjs', x: 800, y: 170, w: 160, h: 50, layer: 'processing', desc: 'Quality checks on DB records. --db flag for DB validation.' },
+
+      // Storage
+      { id: 'postgres', label: 'PostgreSQL (Neon)', subtitle: '3,871 doctors — PRIMARY', x: 250, y: 310, w: 200, h: 55, layer: 'storage', desc: '15 models. Sequential bs0001–bs3871 IDs. Primary store for all doctor data.' },
+      { id: 'meili', label: 'MeiliSearch Cloud', subtitle: '3,871 docs — SEARCH', x: 550, y: 310, w: 200, h: 55, layer: 'storage', desc: 'SGP region. Faceted search. Auto-synced from PostgreSQL on write.' },
+      { id: 'static-json', label: 'Static JSON', subtitle: 'src/data/*.json', x: 820, y: 310, w: 160, h: 55, layer: 'storage', desc: 'popularity.json, partner-linked-doctors.json. Generated from DB.' },
+
+      // Enrichment
+      { id: 'gpt-extract', label: 'GPT-4o-mini Extract', subtitle: 'scripts/extract-doctor-info.mjs', x: 120, y: 440, w: 200, h: 50, layer: 'enrichment', desc: 'Extracts structured info from detail_html: highlights, experience, education, competencies.' },
+      { id: 'structured', label: 'structured_info', subtitle: 'Doctor.structured_info column', x: 400, y: 440, w: 180, h: 50, layer: 'enrichment', desc: 'JSON blob: highlights[], experience[], education[], competencies[], experienceYears.' },
+      { id: 'patient-vol', label: 'Patient Volume', subtitle: 'src/lib/patient-volume.ts', x: 650, y: 440, w: 180, h: 50, layer: 'enrichment', desc: 'MOH-anchored career patient volume. 13 specialties × 5 tiers.' },
+    ],
+    connections: [
+      { from: 'src-bc', to: 'scraper', type: 'data' },
+      { from: 'src-docosan', to: 'scraper', type: 'data' },
+      { from: 'src-hbs', to: 'scraper', type: 'data' },
+      { from: 'src-vietmec', to: 'scraper', type: 'data' },
+      { from: 'scraper', to: 'dedup', type: 'pipeline', label: 'JSON files' },
+      { from: 'dedup', to: 'import', type: 'pipeline', label: 'Deduped' },
+      { from: 'import', to: 'postgres', type: 'data', label: 'Prisma create' },
+      { from: 'validate', to: 'postgres', type: 'call', label: 'Read & check' },
+      { from: 'postgres', to: 'meili', type: 'sync', label: 'Auto-sync on write' },
+      { from: 'postgres', to: 'static-json', type: 'pipeline', label: 'Generate' },
+      { from: 'src-manual', to: 'postgres', type: 'data', label: 'Enrich + link' },
+      { from: 'gpt-extract', to: 'postgres', type: 'data', label: 'Update structured_info' },
+      { from: 'postgres', to: 'gpt-extract', type: 'data', label: 'Read detail_html' },
+      { from: 'postgres', to: 'structured', type: 'data' },
+      { from: 'patient-vol', to: 'static-json', type: 'data' },
+    ],
+    connTypes: {
+      data: { label: 'Data Write', color: '#3b82f6', dash: '' },
+      pipeline: { label: 'Pipeline Step', color: '#10b981', dash: '6,3' },
+      call: { label: 'Read/Check', color: '#f59e0b', dash: '4,4' },
+      sync: { label: 'Auto Sync', color: '#ec4899', dash: '' },
+    }
+  },
+
+  deployment: {
+    title: 'Deployment & CI/CD',
+    desc: 'Push to main → GitHub Actions CI (tsc + lint + test) → Vercel Git Integration auto-deploys. Vercel free tier with archive=tgz. Local dev on port 3456.',
+    layers: {
+      local: { label: 'Local Dev', color: '#3b82f6', active: true },
+      ci: { label: 'CI/CD', color: '#10b981', active: true },
+      infra: { label: 'Infrastructure', color: '#ec4899', active: true },
+      config: { label: 'Config & Secrets', color: '#f59e0b', active: true },
+    },
+    nodes: [
+      // Local
+      { id: 'dev-server', label: 'Dev Server', subtitle: 'npx next dev -p 3456', x: 60, y: 40, w: 160, h: 50, layer: 'local', desc: 'Turbopack. Port 3456 (3000 is occupied). Lock file cleanup on crash.' },
+      { id: 'prisma-studio', label: 'Prisma Studio', subtitle: 'npx prisma studio', x: 260, y: 40, w: 160, h: 50, layer: 'local', desc: 'Visual DB browser. Connects to Neon PostgreSQL.' },
+      { id: 'tests', label: 'Tests', subtitle: 'npm test (69 files)', x: 460, y: 40, w: 150, h: 50, layer: 'local', desc: '713+ tests. Unit + integration. ~3s runtime.' },
+      { id: 'scripts', label: 'Scripts', subtitle: 'scripts/*.mjs', x: 660, y: 40, w: 150, h: 50, layer: 'local', desc: 'Scraping, import, sync, validation, extraction scripts.' },
+
+      // CI
+      { id: 'git-push', label: 'git push main', subtitle: 'Triggers both CI + deploy', x: 120, y: 170, w: 170, h: 50, layer: 'ci', desc: 'Git author email must be dung.tran@hellobacsi.com for Vercel.' },
+      { id: 'gh-actions', label: 'GitHub Actions', subtitle: '.github/workflows/deploy.yml', x: 380, y: 170, w: 190, h: 50, layer: 'ci', desc: 'CI only: tsc + lint + test. Does NOT deploy.' },
+      { id: 'vercel-git', label: 'Vercel Git Integration', subtitle: 'Auto-deploy on push', x: 650, y: 170, w: 190, h: 50, layer: 'ci', desc: 'Vercel builds + deploys directly. Triggered by push to main.' },
+
+      // Infra
+      { id: 'vercel-prod', label: 'Vercel (Production)', subtitle: 'hellobacsi-search.vercel.app', x: 120, y: 310, w: 200, h: 55, layer: 'infra', desc: 'Hobby plan. 5K file limit (use --archive=tgz). Serverless functions.' },
+      { id: 'neon-db', label: 'Neon PostgreSQL', subtitle: 'Serverless adapter', x: 400, y: 310, w: 180, h: 55, layer: 'infra', desc: 'Primary data store. 15 models. Connection pooling via serverless adapter.' },
+      { id: 'meili-cloud', label: 'MeiliSearch Cloud', subtitle: 'SGP region', x: 660, y: 310, w: 180, h: 55, layer: 'infra', desc: 'Search index. 3,871 docs. Admin key for writes, search key for reads.' },
+
+      // Config
+      { id: 'env-vars', label: 'Environment Vars', subtitle: '18 env vars on Vercel', x: 120, y: 440, w: 180, h: 50, layer: 'config', desc: 'DATABASE_URL, PII_ENCRYPTION_KEY, API keys, session secrets, etc.' },
+      { id: 'hooks', label: 'Claude Code Hooks', subtitle: '5 dev-time hooks', x: 380, y: 440, w: 170, h: 50, layer: 'config', desc: 'Pre-commit gate, protected files, verify-on-stop. Dev guardrails.' },
+      { id: 'middleware', label: 'CSRF Middleware', subtitle: 'src/middleware.ts (PROTECTED)', x: 630, y: 440, w: 190, h: 50, layer: 'config', desc: 'Origin vs Host check. Protected file — edits break all API routes.' },
+    ],
+    connections: [
+      { from: 'dev-server', to: 'neon-db', type: 'data', label: 'Prisma' },
+      { from: 'dev-server', to: 'meili-cloud', type: 'data', label: 'Search' },
+      { from: 'git-push', to: 'gh-actions', type: 'trigger', label: 'on push' },
+      { from: 'git-push', to: 'vercel-git', type: 'trigger', label: 'on push' },
+      { from: 'gh-actions', to: 'tests', type: 'call', label: 'tsc+lint+test' },
+      { from: 'vercel-git', to: 'vercel-prod', type: 'deploy', label: 'Build + deploy' },
+      { from: 'vercel-prod', to: 'neon-db', type: 'data' },
+      { from: 'vercel-prod', to: 'meili-cloud', type: 'data' },
+      { from: 'env-vars', to: 'vercel-prod', type: 'config' },
+      { from: 'middleware', to: 'vercel-prod', type: 'config', label: 'CSRF' },
+    ],
+    connTypes: {
+      data: { label: 'Data Connection', color: '#3b82f6', dash: '' },
+      trigger: { label: 'Trigger', color: '#10b981', dash: '6,3' },
+      call: { label: 'Run', color: '#f59e0b', dash: '' },
+      deploy: { label: 'Deploy', color: '#ec4899', dash: '' },
+      config: { label: 'Config', color: '#8b5cf6', dash: '4,4' },
+    }
+  },
+
+  todo: {
+    title: 'Remaining Work for Production',
+    desc: 'Key items for Dev and Data teams to bring this from prototype to production on hellobacsi.com. Click nodes to add team-specific notes.',
+    layers: {
+      critical: { label: 'Critical (Before Launch)', color: '#ef4444', active: true },
+      dev: { label: 'Dev Team', color: '#3b82f6', active: true },
+      data: { label: 'Data Team', color: '#10b981', active: true },
+      nice: { label: 'Nice to Have', color: '#8b5cf6', active: true },
+    },
+    nodes: [
+      // Critical
+      { id: 'db-push', label: 'prisma db push', subtitle: 'PENDING — schema changes', x: 60, y: 40, w: 180, h: 50, layer: 'critical', desc: 'PartnerBranch new fields + DoctorPartnerLink composite key need pushing to production DB.' },
+      { id: 'branch-data', label: 'Populate branchId', subtitle: 'Per-partner migration', x: 290, y: 40, w: 180, h: 50, layer: 'critical', desc: 'Existing DoctorPartnerLink rows need branchId populated. One partner at a time with approval.' },
+      { id: 'meili-admin', label: 'MEILI_ADMIN_KEY on Vercel', subtitle: 'Env var missing', x: 520, y: 40, w: 200, h: 50, layer: 'critical', desc: 'Admin doctor sync endpoint only works locally. Need to add key to Vercel env vars.' },
+      { id: 'real-domain', label: 'Custom Domain', subtitle: 'hellobacsi.com integration', x: 770, y: 40, w: 180, h: 50, layer: 'critical', desc: 'Currently on vercel.app subdomain. Need DNS config for hellobacsi.com subdomain.' },
+
+      // Dev
+      { id: 'real-reviews', label: 'Real Review System', subtitle: 'Replace dummy reviews', x: 60, y: 170, w: 180, h: 50, layer: 'dev', desc: 'Currently uses deterministic hash-based fake reviews. Need real review collection + moderation.' },
+      { id: 'multi-branch-ui', label: 'Multi-Branch UI', subtitle: 'Phase 3 — location picker', x: 290, y: 170, w: 180, h: 50, layer: 'dev', desc: '"Which location?" selector on doctor profile when doctor has multiple branch links.' },
+      { id: 'branch-portal', label: 'Branch-Level Portal', subtitle: 'Phase 2 — branch login', x: 520, y: 170, w: 180, h: 50, layer: 'dev', desc: 'Add passwordHash to PartnerBranch. Branch-specific login flow for individual clinic staff.' },
+      { id: 'payment', label: 'Payment Integration', subtitle: 'Online payment option', x: 750, y: 170, w: 180, h: 50, layer: 'dev', desc: 'Currently "pay at clinic" only. Could integrate VNPay/MoMo for prepayment.' },
+      { id: 'notifications', label: 'Push Notifications', subtitle: 'Booking reminders', x: 60, y: 250, w: 180, h: 50, layer: 'dev', desc: 'SMS or Zalo OA notifications for booking confirmations + reminders.' },
+      { id: 'analytics', label: 'Analytics & Tracking', subtitle: 'GA4 / Mixpanel', x: 290, y: 250, w: 180, h: 50, layer: 'dev', desc: 'Track search → profile → booking conversion funnel. Currently no analytics.' },
+
+      // Data
+      { id: 'extract-all', label: 'Extract All structured_info', subtitle: '~2,700 doctors remaining', x: 60, y: 380, w: 210, h: 50, layer: 'data', desc: 'Only ~150 partner-linked doctors have structured_info. Run batch extraction for rest.' },
+      { id: 'schedule-data', label: 'Expand Schedule Data', subtitle: '~95% have no schedule', x: 320, y: 380, w: 200, h: 50, layer: 'data', desc: 'Only BookingCare doctors have schedule. Need partner API integrations or manual entry.' },
+      { id: 'partner-enrich', label: 'Partner Enrichment', subtitle: 'More partner connections', x: 570, y: 380, w: 200, h: 50, layer: 'data', desc: 'Only 9 partners with 609 linked doctors. Need more partners for booking coverage.' },
+      { id: 'youmed-fix', label: 'YouMed Specialty Gap', subtitle: '570 doctors w/o specialty', x: 820, y: 380, w: 190, h: 50, layer: 'data', desc: '570 YouMed doctors scraped but not imported — all lack specialty data.' },
+      { id: 'medpro', label: 'Medpro Retry', subtitle: 'Listing was disabled', x: 60, y: 460, w: 170, h: 50, layer: 'data', desc: 'Medpro listing page was disabled during scraping. Retry when re-enabled.' },
+      { id: 'hbs-reviews', label: 'HBS Review Import', subtitle: 'Real reviews from hellobacsi.com', x: 280, y: 460, w: 210, h: 50, layer: 'data', desc: 'HelloBacSi.com has real doctor reviews. Could scrape and import to replace dummy data.' },
+
+      // Nice to have
+      { id: 'i18n', label: 'Internationalization', subtitle: 'English support', x: 60, y: 560, w: 170, h: 50, layer: 'nice', desc: 'Currently Vietnamese only. Could add English for expat users.' },
+      { id: 'pwa', label: 'PWA / App Shell', subtitle: 'Install to home screen', x: 270, y: 560, w: 170, h: 50, layer: 'nice', desc: 'Service worker + manifest for app-like experience on mobile.' },
+      { id: 'telehealth', label: 'Telehealth Integration', subtitle: 'Video consultation', x: 480, y: 560, w: 180, h: 50, layer: 'nice', desc: 'In-app video calls for remote consultations.' },
+    ],
+    connections: [
+      { from: 'db-push', to: 'branch-data', type: 'dep', label: 'Must do first' },
+      { from: 'branch-data', to: 'multi-branch-ui', type: 'dep', label: 'Enables' },
+      { from: 'branch-data', to: 'branch-portal', type: 'dep', label: 'Enables' },
+      { from: 'schedule-data', to: 'partner-enrich', type: 'related' },
+      { from: 'real-reviews', to: 'hbs-reviews', type: 'related', label: 'Data source' },
+      { from: 'extract-all', to: 'schedule-data', type: 'related' },
+    ],
+    connTypes: {
+      dep: { label: 'Dependency', color: '#ef4444', dash: '' },
+      related: { label: 'Related', color: '#6b7280', dash: '6,3' },
+    }
+  }
+};
+
+// ============================================================
+// RENDERING
+// ============================================================
+const svg = document.getElementById('diagram');
+const layerTogglesEl = document.getElementById('layer-toggles');
+const viewInfoEl = document.getElementById('view-info');
+const legendEl = document.getElementById('legend');
+const promptEl = document.getElementById('prompt-output');
+const commentListEl = document.getElementById('comment-list');
+const commentCountEl = document.getElementById('comment-count');
+
+function setView(viewId) {
+  state.view = viewId;
+  const v = views[viewId];
+  state.layers = {};
+  for (const [k, l] of Object.entries(v.layers)) {
+    state.layers[k] = l.active;
+  }
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+
+  // Update preset buttons
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === viewId);
+  });
+
+  renderLayerToggles();
+  renderAll();
+}
+
+function renderLayerToggles() {
+  const v = views[state.view];
+  layerTogglesEl.innerHTML = '';
+  for (const [k, l] of Object.entries(v.layers)) {
+    const label = document.createElement('label');
+    label.className = 'layer-toggle';
+    label.innerHTML = `
+      <input type="checkbox" ${state.layers[k] ? 'checked' : ''} onchange="toggleLayer('${k}', this.checked)">
+      <span class="check"></span>
+      <span class="layer-dot" style="background:${l.color}"></span>
+      <span>${l.label}</span>
+    `;
+    layerTogglesEl.appendChild(label);
+  }
+}
+
+function toggleLayer(layerId, checked) {
+  state.layers[layerId] = checked;
+  renderAll();
+}
+
+function renderAll() {
+  renderDiagram();
+  renderViewInfo();
+  renderLegend();
+  renderComments();
+  updatePrompt();
+}
+
+function renderDiagram() {
+  const v = views[state.view];
+  const visibleNodes = v.nodes.filter(n => state.layers[n.layer]);
+  const visibleIds = new Set(visibleNodes.map(n => n.id));
+  const visibleConns = v.connections.filter(c => visibleIds.has(c.from) && visibleIds.has(c.to));
+
+  // Calculate bounds
+  let maxX = 0, maxY = 0;
+  visibleNodes.forEach(n => {
+    maxX = Math.max(maxX, n.x + n.w + 40);
+    maxY = Math.max(maxY, n.y + n.h + 40);
+  });
+
+  const vb = `${-20 + state.panX} ${-20 + state.panY} ${(maxX + 40) / state.zoom} ${(maxY + 40) / state.zoom}`;
+  svg.setAttribute('viewBox', vb);
+
+  let html = '';
+
+  // Arrow markers
+  for (const [type, ct] of Object.entries(v.connTypes)) {
+    html += `<marker id="arrow-${type}" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="${ct.color}" opacity="0.8"/>
+    </marker>`;
+  }
+
+  // Connections
+  visibleConns.forEach(c => {
+    const from = v.nodes.find(n => n.id === c.from);
+    const to = v.nodes.find(n => n.id === c.to);
+    const ct = v.connTypes[c.type] || v.connTypes[Object.keys(v.connTypes)[0]];
+    const x1 = from.x + from.w / 2;
+    const y1 = from.y + from.h;
+    const x2 = to.x + to.w / 2;
+    const y2 = to.y;
+
+    const midY = (y1 + y2) / 2;
+    const dash = ct.dash ? `stroke-dasharray="${ct.dash}"` : '';
+
+    html += `<path d="M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}"
+      stroke="${ct.color}" stroke-width="1.5" fill="none" opacity="0.5" ${dash}
+      marker-end="url(#arrow-${c.type})"/>`;
+
+    if (c.label) {
+      const lx = (x1 + x2) / 2;
+      const ly = midY - 6;
+      html += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="9" fill="${ct.color}" opacity="0.7">${c.label}</text>`;
+    }
+  });
+
+  // Nodes
+  const commentedIds = new Set(state.comments.map(c => c.target));
+  visibleNodes.forEach(n => {
+    const layerColor = v.layers[n.layer]?.color || '#6b7280';
+    const isCommented = commentedIds.has(n.id);
+    const strokeAttr = isCommented ? `stroke="${'#F59E0B'}" stroke-width="2"` : `stroke="${layerColor}30" stroke-width="1"`;
+
+    html += `<g class="node-group" onclick="openModal('${n.id}')">
+      <rect class="node-rect ${isCommented ? 'node-commented' : ''}"
+        x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"
+        rx="8" fill="${layerColor}18" ${strokeAttr}/>
+      <text x="${n.x + n.w/2}" y="${n.y + (n.h > 50 ? 22 : 18)}" text-anchor="middle"
+        font-size="12" font-weight="600" fill="${layerColor}">${n.label}</text>
+      <text x="${n.x + n.w/2}" y="${n.y + (n.h > 50 ? 38 : 32)}" text-anchor="middle"
+        font-size="9" fill="#8b90a0">${n.subtitle}</text>`;
+
+    if (isCommented) {
+      html += `<circle cx="${n.x + n.w - 6}" cy="${n.y + 6}" r="5" fill="#F59E0B"/>
+        <text x="${n.x + n.w - 6}" y="${n.y + 9}" text-anchor="middle" font-size="7" fill="#000" font-weight="700">!</text>`;
+    }
+
+    html += `</g>`;
+  });
+
+  svg.innerHTML = html;
+}
+
+function renderViewInfo() {
+  const v = views[state.view];
+  viewInfoEl.innerHTML = `<h3>${v.title}</h3><p>${v.desc}</p>`;
+}
+
+function renderLegend() {
+  const v = views[state.view];
+  legendEl.innerHTML = '';
+  for (const [type, ct] of Object.entries(v.connTypes)) {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    const dashStyle = ct.dash ? `background: repeating-linear-gradient(90deg, ${ct.color}, ${ct.color} 4px, transparent 4px, transparent 7px)` : `background: ${ct.color}`;
+    item.innerHTML = `<span class="legend-line" style="${dashStyle}; height: 2px;"></span>${ct.label}`;
+    legendEl.appendChild(item);
+  }
+}
+
+function renderComments() {
+  if (state.comments.length === 0) {
+    commentListEl.innerHTML = '<div style="font-size:12px;color:var(--text-dim)">Click any node to add a note for the briefing.</div>';
+    commentCountEl.style.display = 'none';
+  } else {
+    commentCountEl.textContent = state.comments.length;
+    commentCountEl.style.display = 'inline-block';
+    commentListEl.innerHTML = state.comments.map((c, i) => `
+      <div class="comment-item">
+        <div class="target">${c.targetLabel}</div>
+        <div class="text">${c.text}</div>
+        <button class="delete-btn" onclick="deleteComment(${i})">×</button>
+      </div>
+    `).join('');
+  }
+}
+
+// ============================================================
+// INTERACTIONS
+// ============================================================
+function zoom(factor) {
+  state.zoom = Math.max(0.3, Math.min(3, state.zoom * factor));
+  renderDiagram();
+}
+
+function resetZoom() {
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  renderDiagram();
+}
+
+function openModal(nodeId) {
+  const v = views[state.view];
+  const node = v.nodes.find(n => n.id === nodeId);
+  if (!node) return;
+
+  currentModalNode = node;
+  document.getElementById('modal-title').textContent = node.label;
+  document.getElementById('modal-sub').textContent = node.desc;
+  document.getElementById('modal-textarea').value = '';
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('modal-textarea').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  currentModalNode = null;
+}
+
+function saveComment() {
+  const text = document.getElementById('modal-textarea').value.trim();
+  if (!text || !currentModalNode) return;
+
+  state.comments.push({
+    id: Date.now(),
+    target: currentModalNode.id,
+    targetLabel: currentModalNode.label,
+    targetFile: currentModalNode.subtitle,
+    view: state.view,
+    text
+  });
+
+  closeModal();
+  renderAll();
+}
+
+function deleteComment(index) {
+  state.comments.splice(index, 1);
+  renderAll();
+}
+
+// ============================================================
+// PROMPT OUTPUT
+// ============================================================
+function updatePrompt() {
+  const v = views[state.view];
+  const viewTitle = v.title;
+
+  const activeLayers = Object.entries(state.layers)
+    .filter(([, active]) => active)
+    .map(([k]) => v.layers[k].label);
+
+  const totalLayers = Object.keys(v.layers).length;
+  const layerNote = activeLayers.length < totalLayers
+    ? `\nCurrently showing: ${activeLayers.join(', ')}.`
+    : '';
+
+  let prompt = `# HelloBacSi — Team Briefing: ${viewTitle}\n`;
+  prompt += `${v.desc}${layerNote}\n`;
+
+  // View-specific summary
+  const summaries = {
+    architecture: `
+## Tech Stack
+- Next.js 16 (App Router + Turbopack), React 19, TypeScript 5.9
+- Tailwind CSS 4 (CSS-based config, NO tailwind.config.js)
+- PostgreSQL via Prisma ORM + Neon serverless (3,871 doctors, 15 models)
+- MeiliSearch Cloud SGP (search + facets, auto-synced from DB)
+- OpenAI GPT-4o (AI consultation triage, budget capped)
+- Vercel hosting (free tier, Git Integration auto-deploy)
+
+## Key Architecture Decisions
+- PostgreSQL is PRIMARY store. MeiliSearch is search index only (auto-synced on write)
+- Doctor IDs: sequential bs0001–bs3871 (oldId column has original source IDs)
+- PII encrypted at rest (AES-256-GCM, per-phone-hash keys)
+- 4 auth modules: Admin (bearer), Staff (scrypt+session), Patient (HMAC 24h), Partner (7d session)
+- CSRF middleware on all API routes (Origin vs Host check — PROTECTED FILE, do not edit)
+- Mobile-first: bottom sheets, 48px tap targets, sticky CTAs`,
+
+    'booking-flow': `
+## Two Booking Channels
+1. **Self-service (patient):** Search → Profile → Pick slot → Booking sheet (name+phone) → Confirmation
+2. **CS staff:** Login → Specialty → Patient form → GPT-4o analysis → Partner search → QR consent → Book
+
+## Core Handler: handleUnifiedBooking()
+- Location: src/lib/booking-handler.ts
+- Flow: validate → encrypt PII → record consent → generate booking# → create DB record → audit log → email partner (async)
+- Rate limits: 5/hr (self-service), 20/hr (CS) per IP
+- Branch cascade: branch-level → partner-level → doctor.clinic for address/email/instructions
+
+## Booking Constraints
+- Only ~5% of doctors have active schedules (BookingCare source only)
+- Schedule format: bookingcare_v1, Vietnamese day convention (2=Mon, 7=Sat, 1=Sun)
+- Non-bookable doctors show: read-only schedule, similar bookable doctors, Zalo CTA`,
+
+    'data-pipeline': `
+## Doctor Data Sources (3,871 total)
+| Source | Count | Schedule | Notes |
+|--------|-------|----------|-------|
+| BookingCare | 2,628 | Yes | Original source, has bookingcare_v1 schedules |
+| Docosan | 943 | No | Playwright scraper |
+| HelloBacSi.com | 250 | No | Plain HTTP + JSON-LD (no Playwright) |
+| Vietmec | 12 | No | Traditional medicine |
+
+## Pipeline: Scrape → Dedup → Import → Enrich
+1. \`scripts/scrape-*.mjs\` — per-source scrapers (Playwright or fetch)
+2. \`scripts/scrape-dedup.mjs\` — normalized name matching, priority merge
+3. \`scripts/import-scraped-to-db.mjs\` — validates + imports to PostgreSQL
+4. \`scripts/extract-doctor-info.mjs\` — GPT-4o-mini extracts structured info
+5. Auto-sync to MeiliSearch on every DB write
+
+## Key Data Gaps
+- ~95% of doctors have NO schedule → no booking CTA
+- 570 YouMed doctors scraped but not imported (no specialty data)
+- Only ~150 doctors have AI-extracted structured_info (highlights, experience, education)
+- Dummy reviews everywhere — deterministic from doctor ID hash`,
+
+    deployment: `
+## Deployment Flow
+1. \`git push main\` → triggers BOTH:
+   - GitHub Actions (CI): tsc + lint + test (gate only, no deploy)
+   - Vercel Git Integration: auto-build + deploy
+2. Git author email MUST be dung.tran@hellobacsi.com (Vercel Hobby plan restriction)
+3. Vercel free tier: 5K file limit, ~9hr cooldown between deploys
+
+## Infrastructure
+| Service | Purpose | Region |
+|---------|---------|--------|
+| Vercel | Hosting + serverless | Auto |
+| Neon PostgreSQL | Primary data store | — |
+| MeiliSearch Cloud | Search index | Singapore |
+| OpenAI | AI consultation | — |
+| Gmail/Nodemailer | Booking emails | — |
+
+## Environment Variables (18 total)
+DATABASE_URL, PII_ENCRYPTION_KEY, MEILI_URL, MEILI_SEARCH_KEY, MEILI_ADMIN_KEY,
+OPENAI_API_KEY, LLM_MONTHLY_BUDGET_USD, GMAIL_USER, GMAIL_APP_PASSWORD,
+STAFF_SESSION_SECRET, PATIENT_SESSION_SECRET, PARTNER_SESSION_SECRET,
+ADMIN_SECRET, CS_API_KEY, CRON_SECRET, NEXT_PUBLIC_BASE_URL, NEXT_PUBLIC_ZALO_OA_URL
+
+## Dev Guardrails
+- 5 Claude Code hooks: pre-commit gate, protected files, verify-on-stop
+- Protected files: .env*, prisma/schema.prisma, package-lock.json, middleware.ts
+- 69 test files, 713+ tests, ~3s runtime`,
+
+    todo: `
+## CRITICAL — Before Launch
+1. \`prisma db push\` — PartnerBranch schema changes not yet in production DB
+2. Populate branchId on existing DoctorPartnerLink rows (per-partner, needs approval)
+3. Add MEILI_ADMIN_KEY to Vercel env vars (admin sync broken in prod)
+4. Custom domain setup (currently on vercel.app subdomain)
+
+## Dev Team — Feature Work
+- Real review system (replace dummy reviews with collection + moderation)
+- Multi-branch UI ("Which location?" picker on doctor profiles)
+- Branch-level portal login (passwordHash on PartnerBranch)
+- Payment integration (VNPay/MoMo for prepayment option)
+- Push notifications (SMS/Zalo OA booking reminders)
+- Analytics tracking (GA4/Mixpanel — currently none)
+
+## Data Team — Data Quality
+- Extract structured_info for ~2,700 remaining doctors (GPT-4o-mini batch)
+- Expand schedule data (only BookingCare has schedules — need partner APIs)
+- More partner enrichment (only 9 partners / 609 linked currently)
+- YouMed specialty gap (570 doctors without specialty — revisit scraper)
+- Medpro retry (listing page was disabled)
+- HBS review import (real reviews from hellobacsi.com)
+
+## Nice to Have
+- English language support (currently Vietnamese only)
+- PWA / service worker for app-like mobile experience
+- Telehealth / video consultation integration`
+  };
+
+  prompt += summaries[state.view] || '';
+
+  // Add comments
+  if (state.comments.length > 0) {
+    prompt += '\n\n## Team Notes\n';
+    state.comments.forEach(c => {
+      const viewLabel = views[c.view]?.title || c.view;
+      prompt += `\n**${c.targetLabel}** (${c.targetFile}) [${viewLabel}]:\n${c.text}\n`;
+    });
+  }
+
+  promptEl.textContent = prompt;
+}
+
+function copyPrompt() {
+  const text = promptEl.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Copy Briefing';
+      btn.classList.remove('copied');
+    }, 1500);
+  });
+}
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// Pan support
+let isPanning = false, panStart = { x: 0, y: 0 };
+const canvasArea = document.getElementById('canvas-area');
+
+canvasArea.addEventListener('mousedown', e => {
+  if (e.target.closest('.node-group')) return;
+  isPanning = true;
+  panStart = { x: e.clientX, y: e.clientY };
+});
+
+canvasArea.addEventListener('mousemove', e => {
+  if (!isPanning) return;
+  state.panX -= (e.clientX - panStart.x) / state.zoom;
+  state.panY -= (e.clientY - panStart.y) / state.zoom;
+  panStart = { x: e.clientX, y: e.clientY };
+  renderDiagram();
+});
+
+canvasArea.addEventListener('mouseup', () => isPanning = false);
+canvasArea.addEventListener('mouseleave', () => isPanning = false);
+
+canvasArea.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1);
+}, { passive: false });
+
+// Init
+setView('architecture');
+</script>
+</body>
+</html>
